@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Standard mode (WSL native)",
+    "description": "Select Standard mode (WSL native) for a new session to use Bash, files, search, Python and Node in an installed WSL2 distro. Windows retains the UI, model connections and manual terminal."
+  }
+}

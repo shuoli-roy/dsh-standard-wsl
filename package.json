@@ -1,0 +1,61 @@
+{
+  "name": "dsh-standard-wsl-roy",
+  "version": "2.3.1",
+  "repository": "git+https://github.com/shuoli-roy/dsh-standard-wsl-roy.git",
+  "private": true,
+  "type": "module",
+  "description": "Standard (WSL Native): isolated Linux execution, filesystem, search, Python, Node and PTY; Windows UI/model/session control. Migrated to DSH 0.4.0-rc.1.",
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": "^0.4.0-rc.1"
+  },
+  "scripts": {
+    "check": "node test/check.cjs",
+    "test": "node test/check.cjs && node test/runtime-check.cjs && node test/full-composition.cjs",
+    "test:compose": "node test/full-composition.cjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./shell": "./wsl-native-shell.js",
+    "./fs": "./wsl-native-fs.js",
+    "./harness": "./wsl-native-harness.js",
+    "./subprocess": "./wsl-native-subprocess.js",
+    "./legacy-shell": "./wsl-shell-exec.js",
+    "./legacy-fs": "./wsl-fs.js",
+    "./legacy-harness": "./wsl-harness.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./host-transport/icon": "./icon.svg",
+    "./host-transport/locale/*.json": "./locale/*.json",
+    "./native/settings/icon": "./icon.svg",
+    "./native/settings/locale/*.json": "./locale/*.json",
+    "./settings": "./wsl-settings.js",
+    "./future-session-default": "./native-ubuntu-r1/wsl-future-session-default.js",
+    "./host-transport": "./wsl-host-transport.js",
+    "./subagent-control": "./wsl-list-agents.js",
+    "./native/*": "./native-ubuntu-r1/wsl-native-*.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "*.js",
+    "*.py",
+    "*.sh",
+    "cordis.patch.yml",
+    "README.md",
+    "MIGRATION.md",
+    "examples/*.yml",
+    "locale/*.json",
+    "icon.svg",
+    "native-ubuntu-r1/*.js",
+    "native-ubuntu-r1/*.py",
+    "native-ubuntu-r1/*.sh",
+    "test/*.cjs"
+  ]
+}

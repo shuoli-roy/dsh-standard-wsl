@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WSL 原生标准模式",
+    "description": "新建会话时选择 Standard mode (WSL native)，用 WSL2 的 Bash、文件工具、搜索、Python 和 Node 工作。需已安装 Linux 发行版；图形界面、模型连接和手动终端仍由 Windows 提供。"
+  }
+}

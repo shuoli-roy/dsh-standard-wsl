@@ -1,0 +1,49 @@
+# Example: narrow additional writable roots for dsh-standard-wsl-roy 2.3.0
+#
+# Add this TOP-LEVEL row to the PROFILE's cordis.patch.yml. The preset's
+# internal `wsl-native-policy` row is nested inside the preset declaration and
+# cannot be targeted by a profile patch; `wsl-policy-settings` is the supported
+# host-level row the preset policy reads.
+#
+# Cordis config replacement replaces the whole object, so keep `defaultMode`
+# when overriding the row.
+#
+# Windows DSH Desktop profiles live on Windows, normally at
+#   C:\Users\<windows-user>\.dsh\profiles\desktop
+# and Linux sees that directory as
+#   /mnt/c/Users/<windows-user>/.dsh/profiles/desktop
+# A `\\wsl.localhost\<distro>\home\...` spelling names a directory in the Linux
+# HOME only; it does NOT name the Windows DSH profile.
+#
+# These paths are EXAMPLES for common DSH development workflows. Confirm the
+# owner, contents and lifetime on your machine before granting any of them.
+# Do not grant C:\, a drive root, %USERPROFILE%, the distro root, /usr, /etc, or
+# another distro's UNC path (the preset refuses those).
+#
+# Grants apply only under workspace-write. An explicit session permission still
+# wins; the preset never forces danger-full-access on or off.
+#
+# Automated or per-machine alternative (launch environment, used only when the
+# row leaves the field unset):
+#   DSH_WSL_DEFAULT_MODE=workspace-write
+#   DSH_WSL_WRITABLE_ROOTS='["C:\\Users\\me\\AppData\\Local\\store"]'
+
+- id: wsl-policy-settings
+  name: dsh-standard-wsl-roy/native/settings
+  config:
+    defaultMode: workspace-write
+    windowsWritableRoots:
+      # 1. The Windows DSH Desktop profile's node_modules (the real profile).
+      - 'C:\Users\<windows-user>\.dsh\profiles\desktop\node_modules'
+      #    The same directory written as its Linux mount. Use either spelling;
+      #    the preset translates both to the same canonical Linux root.
+      - '/mnt/c/Users/<windows-user>/.dsh/profiles/desktop/node_modules'
+
+      # 2. A Windows-local plugin package store used by Plugin Manager installs.
+      - 'C:\Users\<windows-user>\AppData\Local\DSH-plugins-latest'
+
+      # 3. The native UI-enhancement pet helper's %APPDATA% directory.
+      - 'C:\Users\<windows-user>\AppData\Roaming\dsh-ui-enhancement-pet'
+
+      # A real Linux directory may use the distro UNC spelling instead:
+      # - '\\wsl.localhost\Ubuntu\home\<linux-user>\src\my-plugin'
