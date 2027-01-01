@@ -1,10 +1,11 @@
 {
-  "name": "dsh-standard-wsl-roy",
-  "version": "2.3.1",
-  "repository": "git+https://github.com/shuoli-roy/dsh-standard-wsl-roy.git",
+  "name": "dsh-standard-wsl",
+  "version": "2.4.0",
+  "author": "shuoli-roy",
+  "repository": "https://github.com/shuoli-roy/dsh-standard-wsl.git",
   "private": true,
   "type": "module",
-  "description": "Standard (WSL Native): isolated Linux execution, filesystem, search, Python, Node and PTY; Windows UI/model/session control. Migrated to DSH 0.4.0-rc.1.",
+  "description": "Standard (WSL Native): isolated Linux execution, filesystem, search, Python, Node and PTY; Windows UI/model/session control. Adapted for DSH 0.4.0-rc.2.",
   "engines": {
     "dsh": "^0.4.0-rc.1"
   },
@@ -12,12 +13,15 @@
     "@deepseek-ai/dsh": "^0.4.0-rc.1"
   },
   "scripts": {
+    "build:client": "node scripts/build-client.cjs",
     "check": "node test/check.cjs",
-    "test": "node test/check.cjs && node test/runtime-check.cjs && node test/full-composition.cjs",
+    "test": "node test/check.cjs && node test/runtime-check.cjs && node test/client-check.cjs && node test/full-composition.cjs",
+    "test:client": "node test/client-check.cjs",
     "test:compose": "node test/full-composition.cjs"
   },
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./package.json": "./package.json",
     "./shell": "./wsl-native-shell.js",
     "./fs": "./wsl-native-fs.js",
@@ -41,17 +45,32 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
     }
   },
   "files": [
     "*.js",
     "*.py",
     "*.sh",
+    "client.js",
+    "github-updater.js",
+    "src/client.template.js",
+    "scripts/build-client.cjs",
     "cordis.patch.yml",
     "README.md",
     "MIGRATION.md",
     "examples/*.yml",
     "locale/*.json",
+    "docs/DETAIL*.md",
     "icon.svg",
     "native-ubuntu-r1/*.js",
     "native-ubuntu-r1/*.py",

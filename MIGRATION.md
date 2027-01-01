@@ -1,4 +1,101 @@
-# Migration notes — 2.3.1
+# Migration notes — 2.4.0
+
+2.4.0 is the DSH **0.4.0-rc.2** client release of the WSL Standard bundle. The preset rows,
+WSL-native providers, policy semantics, `/wsl-*` commands, `DSH_WSL_*` variables and row ids
+remain those documented for 2.3.1. The changes are the package identity, the supported DSH
+range, and a new browser client for Plugins-page policy settings and native GitHub updates.
+The 2.3.1 and 2.3.0 sections below are retained as history for upgrades from older copies.
+
+## 2.4.0 changes at a glance
+
+- **Package identity.** The npm package is `dsh-standard-wsl` at version `2.4.0`, author
+  `shuoli-roy`, repository `https://github.com/shuoli-roy/dsh-standard-wsl.git` (previously
+  `dsh-standard-wsl-roy` at 2.3.1). Every `cordis.patch.yml` row module name now uses the
+  `dsh-standard-wsl/...` prefix: `dsh-standard-wsl/host-transport`,
+  `dsh-standard-wsl/native/settings`, and the nested `dsh-standard-wsl/native/{policy,boundary,subprocess,shell,fs,search,startup,dependencies}`.
+  The top-level row ids `wsl-host-transport`, `wsl-policy-settings` and
+  `preset-wsl-standard`, the `wsl-native-*` row ids, the preset id `standard-wsl`, the
+  display name **Standard mode (WSL native)**, the nested `wsl-native-policy` fallback and
+  all config keys/storage are unchanged. The optional `generationModule` metadata in the
+  unmounted `wsl-future-session-default.js` export now also names
+  `dsh-standard-wsl/native/subprocess`.
+- **DSH target.** `engines.dsh` and the `@deepseek-ai/dsh` peer remain `^0.4.0-rc.1`; this
+  release is verified against the running `0.4.0-rc.2` installation. The 2.3.0 line below
+  targeted `0.4.0-rc.1`; the Host modules themselves are unchanged by this release.
+- **Browser client.** New `./client` export → `client.js`, with `dsh.client` =
+  `{ platform: 'web', inject: [@deepseek-ai/dsh-api-remotes, @deepseek-ai/dsh-client-ui-plugin-manager, @deepseek-ai/dsh-client-ui-settings, @deepseek-ai/dsh-client-locale, @deepseek-ai/dsh-client-ui-slots] }`.
+  The client module path in `window.__ModuleLoader__.load` is `dsh-standard-wsl`; it
+  requires only `react` from the module table and exports `inject = ['slots', 'locale']`.
+  `remote`, `remote:pluginManager` and `configForms` are deliberately not top-level
+  dependencies, so a deployment without them still loads the WSL Host rows and the client
+  shell; optional surfaces use scoped `ctx.inject`.
+- **Plugins settings page.** The client registers the same React settings component in
+  `plugins.bundle.config` (key `dsh-standard-wsl`) and `plugins.row.config` (key
+  `dsh-standard-wsl#wsl-policy-settings`). Inside
+  `ctx.inject(['configForms', 'slots', 'locale'], ...)` it reads
+  `scope.configForms.get('wsl-policy-settings')` and subscribes with
+  `useSyncExternalStore` (stable wrappers keep the real form controller's `this` binding).
+  - `defaultMode` select: *Use preset default (unset)* calls `form.unset('defaultMode')`;
+    `workspace-write`, `read-only` and `danger-full-access` call `form.set('defaultMode', value)`.
+  - `windowsWritableRoots` textarea: non-empty trimmed lines must be absolute paths; an
+    empty list calls `form.unset('windowsWritableRoots')`, otherwise
+    `form.set('windowsWritableRoots', roots)`.
+  - The page shows loading, unavailable, read-only and saving states (controls disabled
+    where required), current effective values plus user/default origin, Host-refusal and
+    transport-error text, and revision conflict blocking for a dirty roots draft with a
+    **Reset draft to effective values** action. It is English/Chinese with English fallback
+    for other locales and uses only theme CSS variables and plain HTML controls.
+  - No Host schema, row id, config key or storage format changed. The existing
+    `WslPolicySettings` class remains `wsl-policy-settings`'s Host service.
+- **Native GitHub updates.** `client.js` embeds the shared `github-updater.js` helper
+  verbatim (minus the final ESM export) and calls
+  `createGithubUpdaterToolkit(React).installGithubUpdater(ctx, React, { packageName: 'dsh-standard-wsl', repo: 'dsh-standard-wsl', repos: ['dsh-standard-wsl-roy'] })`
+  inside `try/catch`. The helper's `plugins.detail.actions` (id
+  `dsh-standard-wsl-github-update-action`) and `plugins.bundle.settings` (id
+  `dsh-standard-wsl-github-update-panel`) entries are scoped to this package. The legacy
+  repository name only supports recognizing a copy originally installed from the previous
+  GitHub repository; the new install source is
+  `https://github.com/shuoli-roy/dsh-standard-wsl`. Installation failure of the updater is
+  isolated from both the Host preset and the settings page. No GitHub request happens at
+  activation.
+- **Tests.** `test/check.cjs` covers 0.4.0-rc.2/2.4.0 metadata, the client manifest and
+  static source expectations, embedded-helper equality and the new module names.
+  `test/client-check.cjs` is new: it loads the browser module, checks registration and the
+  React form with a fake form, and mounts the real installed rc.2 `ConfigForms` service
+  (real production client bundle, real `Context`/`Service`, real serialized
+  `WslPolicySettings.Config`) against a fake settings Remote. `test/runtime-check.cjs` keeps
+  the WSL provider/tool tests and checks the browser wrapper statically.
+  `test/full-composition.cjs` now creates an isolated temporary profile listing a copy of
+  this checkout and runs the real profile loader/resolution against it; it no longer reads
+  or writes the installed user profile. The tests do **not** install into a live profile or
+  open a browser; live Plugins-page rendering and update clicks remain a manual profile
+  acceptance step.
+
+## 2.4.0 upgrade from 2.3.1
+
+1. Keep the previous archive (`dsh-standard-wsl-roy-2.3.1.tgz`) for rollback and update the
+   running DSH installation to `0.4.0-rc.2`.
+2. The package name changed. In **Plugins**, remove the old `dsh-standard-wsl-roy` bundle
+   first, then install `dsh-standard-wsl-2.4.0.tgz` with Plugin Manager / `install_bundle`
+   or the CLI command in the README. Do not list both packages at once.
+3. If a profile `cordis.patch.yml` override names a module path starting with
+   `dsh-standard-wsl-roy/`, change that `name:` to the matching `dsh-standard-wsl/...` path.
+   Overrides addressed only by row id (`wsl-policy-settings`, `wsl-host-transport`, ...)
+   keep working unchanged; their config schema, storage and keys did not change.
+4. Restart DSH and start a new session so the new preset revision is composed. Then open
+   **Plugins → Standard (WSL native)** and the `wsl-policy-settings` row's **Configure**
+   page to verify the policy form. The update action/panel appears on the same bundle page
+   for Git-installed copies pinned to a full commit of `shuoli-roy/dsh-standard-wsl`.
+5. Run `npm test` from the checkout (or the four commands in the README) against DSH
+   Desktop 0.4.0-rc.2, and perform the live WSL checks in the README on a machine with a
+   real distro.
+
+## Historical 2.3.1 notes
+
+The 2.3.x material below documents the `0.4.0-rc.1` migration and the previous package
+identity. Its row ids, config keys, policy rules and provider details remain valid for
+2.4.0; only the package name (`dsh-standard-wsl`), release version and archive name are
+superseded. The declared DSH range remains `^0.4.0-rc.1`; 2.4.0 is verified on `0.4.0-rc.2`.
 
 2.3.1 prefers Desktop's own bundled SDK over a stale CLI found above a profile script,
 including when running `node test/full-composition.cjs` from the installed package.

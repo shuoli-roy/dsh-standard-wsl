@@ -1,9 +1,10 @@
 'use strict'
 
-// Static migration checks for dsh-standard-wsl-roy on DSH 0.4.0-rc.1.
+// Static checks for dsh-standard-wsl 2.4.0 on DSH 0.4.0-rc.2.
 // Validates package metadata, the preset patch structure and YAML, every row's
 // installed package + Config schema, parity with the shipped standard preset,
-// removed-package references, and the compatibility documentation.
+// the browser client manifest and embedded updater helper, removed-package
+// references, and the compatibility documentation.
 
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -16,7 +17,7 @@ const {
 ensureElectron()
 
 const WORK = path.resolve(__dirname, '..')
-const suite = createSuite('dsh-standard-wsl-roy static checks')
+const suite = createSuite('dsh-standard-wsl static checks')
 
 const install = installRoot()
 const requireFromInstall = createRequire(path.join(install.root, 'package.json'))
@@ -39,13 +40,17 @@ const standardRows = []
 walkRows(standardPreset.config.plugins, row => standardRows.push(row))
 const standardById = new Map(standardRows.map(row => [row.id, row]))
 
-suite.test('installed DSH is the 0.4.0-rc.1 target', () => {
-  assert.equal(install.version, '0.4.0-rc.1', `installed DSH version is ${install.version}`)
+suite.test('installed DSH is the 0.4.0-rc.2 target', () => {
+  assert.equal(install.version, '0.4.0-rc.2', `installed DSH version is ${install.version}`)
 })
 
-suite.test('package metadata targets 0.4.0-rc.1 at version 2.3.1', () => {
-  assert.equal(pkg.name, 'dsh-standard-wsl-roy')
-  assert.equal(pkg.version, '2.3.1')
+suite.test('package metadata declares ^0.4.0-rc.1 and targets 0.4.0-rc.2 at version 2.4.0', () => {
+  assert.equal(pkg.name, 'dsh-standard-wsl')
+  assert.equal(pkg.version, '2.4.0')
+  assert.equal(pkg.author, 'shuoli-roy')
+  assert.equal(pkg.repository, 'https://github.com/shuoli-roy/dsh-standard-wsl.git')
+  assert.ok(!/roy/i.test(pkg.description), 'description must not carry the old -roy package identity')
+  assert.match(pkg.description, /0\.4\.0-rc\.2/)
   assert.equal(pkg.engines.dsh, '^0.4.0-rc.1')
   assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '^0.4.0-rc.1')
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
@@ -53,8 +58,64 @@ suite.test('package metadata targets 0.4.0-rc.1 at version 2.3.1', () => {
   assert.ok(Array.isArray(pkg.files) && pkg.files.includes('cordis.patch.yml'))
 })
 
+suite.test('browser client manifest exports ./client and declares the rc.2 client packages', () => {
+  assert.equal(pkg.exports['./client'], './client.js')
+  for (const file of ['client.js', 'github-updater.js']) {
+    assert.ok(fs.existsSync(path.join(WORK, file)), `${file} is missing`)
+    assert.ok(pkg.files.includes(file), `${file} is not in package.json files`)
+  }
+  assert.ok(pkg.files.includes('docs/DETAIL*.md'), 'docs/DETAIL*.md is not in package.json files')
+  assert.equal(pkg.dsh.client?.platform, 'web')
+  const required = [
+    '@deepseek-ai/dsh-api-remotes',
+    '@deepseek-ai/dsh-client-ui-plugin-manager',
+    '@deepseek-ai/dsh-client-ui-settings',
+    '@deepseek-ai/dsh-client-locale',
+    '@deepseek-ai/dsh-client-ui-slots',
+  ]
+  for (const name of required) {
+    assert.ok(pkg.dsh.client.inject.includes(name), `dsh.client.inject is missing ${name}`)
+    const installed = path.join(path.dirname(install.root), name.slice('@deepseek-ai/'.length))
+    assert.ok(fs.existsSync(path.join(installed, 'package.json')), `${name} is not installed in the rc.2 runtime`)
+  }
+  const client = fs.readFileSync(path.join(WORK, 'client.js'), 'utf8')
+  assert.match(client, /window\.__ModuleLoader__\.load\(\{/)
+  assert.match(client, /id:\s*'dsh-standard-wsl'/)
+  assert.match(client, /factory\(require\)/)
+  assert.match(client, /const React = require\('react'\)/)
+  assert.match(client, /module\.exports = \{ inject: \['slots', 'locale'\], apply \}/)
+  assert.doesNotMatch(client, /inject:\s*\['slots',\s*'locale',\s*'remote'\]/)
+  assert.match(client, /createGithubUpdaterToolkit\(React\)\.installGithubUpdater\(ctx, React, \{/)
+  assert.match(client, /packageName: 'dsh-standard-wsl'/)
+  assert.match(client, /repo: 'dsh-standard-wsl'/)
+  assert.match(client, /repos: \['dsh-standard-wsl-roy'\]/)
+  assert.match(client, /ctx\.inject\(\['configForms', 'slots', 'locale'\]/)
+  assert.match(client, /plugins\.bundle\.config/)
+  assert.match(client, /plugins\.row\.config/)
+  assert.match(client, /key: ROW_KEY|dsh-standard-wsl#wsl-policy-settings/)
+  assert.match(client, /useSyncExternalStore\(/)
+  assert.match(client, /form\.set\('defaultMode'|form\.unset\('defaultMode'/)
+  assert.match(client, /form\.set\('windowsWritableRoots'|form\.unset\('windowsWritableRoots'/)
+})
+
+suite.test('client.js embeds the current github-updater.js helper verbatim (minus its ESM export)', () => {
+  const helper = fs.readFileSync(path.join(WORK, 'github-updater.js'), 'utf8')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n*export \{ createGithubUpdaterToolkit \};\s*$/, '\n')
+    .trimEnd()
+  const client = fs.readFileSync(path.join(WORK, 'client.js'), 'utf8').replace(/\r\n/g, '\n')
+  const begin = '// >>> BEGIN inlined github-updater.js\n'
+  const end = '    // <<< END inlined github-updater.js'
+  const start = client.indexOf(begin)
+  const finish = client.indexOf(end, start)
+  assert.ok(start >= 0 && finish > start, 'inlined helper markers are missing or out of order')
+  assert.equal(client.slice(start + begin.length, finish).trimEnd(), helper)
+  assert.ok(helper.includes('Copyright (c) liguobao'), 'helper attribution comment must be preserved')
+  assert.ok(client.slice(start, finish).includes('Copyright (c) liguobao'), 'inlined helper attribution comment must be preserved')
+})
+
 suite.test('all package export targets exist and legacy exports are preserved', () => {
-  const legacy = ['./legacy-shell', './legacy-fs', './legacy-harness', './future-session-default', './subagent-control', './settings', './host-transport', './shell', './fs', './harness', './subprocess', './icon', './locale/*.json', './native/*']
+  const legacy = ['./client', './legacy-shell', './legacy-fs', './legacy-harness', './future-session-default', './subagent-control', './settings', './host-transport', './shell', './fs', './harness', './subprocess', './icon', './locale/*.json', './native/*']
   for (const key of legacy) assert.ok(Object.hasOwn(pkg.exports, key), `missing export ${key}`)
   for (const [key, target] of Object.entries(pkg.exports)) {
     if (target.includes('*')) continue
@@ -70,12 +131,17 @@ suite.test('top-level rows and stable ids are preserved', () => {
   const transport = insert.find(row => row.id === 'wsl-host-transport')
   const settings = insert.find(row => row.id === 'wsl-policy-settings')
   const preset = insert.find(row => row.id === 'preset-wsl-standard')
-  assert.equal(transport.name, 'dsh-standard-wsl-roy/host-transport')
-  assert.equal(settings.name, 'dsh-standard-wsl-roy/native/settings')
+  assert.equal(transport.name, 'dsh-standard-wsl/host-transport')
+  assert.equal(settings.name, 'dsh-standard-wsl/native/settings')
   assert.equal(preset.name, '@deepseek-ai/dsh-agent-preset')
   assert.equal(preset.config.id, 'standard-wsl')
   assert.equal(preset.config.order, 5)
   assert.equal(preset.config.name, 'Standard mode (WSL native)')
+  for (const row of insert) {
+    if (typeof row.name === 'string' && row.name.startsWith('dsh-standard-wsl-roy/')) {
+      assert.fail(`top-level row ${row.id} still names the old package: ${row.name}`)
+    }
+  }
   for (const id of ['wsl-native-policy', 'wsl-native-boundary', 'wsl-native-subprocess', 'wsl-bash', 'wsl-filesystem', 'wsl-native-startup', 'workspace-dependencies', 'tool-bash', 'tool-fs', 'tool-fs-search']) {
     assert.ok(rowOf(id), `missing preserved preset row ${id}`)
   }
@@ -103,7 +169,7 @@ suite.test('bash row is the stock 0.4.0 consumer of ctx.shell', () => {
 })
 
 suite.test('search row remains WSL-native and fs row keeps apply_patch', () => {
-  assert.equal(rowOf('tool-fs-search').name, 'dsh-standard-wsl-roy/native/search')
+  assert.equal(rowOf('tool-fs-search').name, 'dsh-standard-wsl/native/search')
   assert.deepEqual(rowOf('tool-fs-search').config, { sampleOverCapGlobResults: false })
   assert.equal(rowOf('tool-fs').name, '@deepseek-ai/dsh-tool-fs')
   assert.equal(rowOf('tool-fs').config.applyPatch, true)
@@ -132,7 +198,7 @@ suite.test('added 0.4.0 parity rows and intentional divergences', () => {
 
 suite.test('every row name is an installed package or a bundle export, and every Config accepts its row', async () => {
   const resolveBundleExport = name => {
-    const sub = '.' + name.slice('dsh-standard-wsl-roy'.length)
+    const sub = '.' + name.slice('dsh-standard-wsl'.length)
     for (const [key, target] of Object.entries(pkg.exports)) {
       if (key.endsWith('/*')) {
         const prefix = key.slice(0, -1)
@@ -145,6 +211,9 @@ suite.test('every row name is an installed package or a bundle export, and every
     if (row.name === 'cordis:group') continue
     let resolved
     if (row.name.startsWith('dsh-standard-wsl-roy/')) {
+      assert.fail(`preset row ${row.id} still names the old package: ${row.name}`)
+    }
+    if (row.name.startsWith('dsh-standard-wsl/')) {
       const target = resolveBundleExport(row.name)
       assert.ok(target, `bundle export not found for ${row.name}`)
       resolved = path.join(WORK, target)
@@ -218,17 +287,35 @@ suite.test('no removed DSH packages are referenced by code or the patch', () => 
   }
 })
 
-suite.test('compatibility documentation names this release and the 0.4.0-rc.1 range', () => {
+suite.test('compatibility documentation names this release and the verified 0.4.0-rc.2 target', () => {
   const readme = fs.readFileSync(path.join(WORK, 'README.md'), 'utf8')
   const migration = fs.readFileSync(path.join(WORK, 'MIGRATION.md'), 'utf8')
   assert.ok(readme.split(/\r?\n/)[0].endsWith(pkg.version))
-  assert.match(readme, /0\.4\.0-rc\.1/)
+  assert.match(readme, /0\.4\.0-rc\.2/)
   assert.ok(migration.split(/\r?\n/)[0].endsWith(pkg.version))
-  assert.match(migration, /0\.4\.0-rc\.1/)
+  assert.match(migration, /0\.4\.0-rc\.2/)
+  assert.match(readme, /dsh-standard-wsl/)
+  assert.match(readme, /github\.com\/shuoli-roy\/dsh-standard-wsl/)
+  assert.match(migration, /dsh-standard-wsl/)
+  assert.match(readme, /dsh-standard-wsl-2\.4\.0\.tgz/)
+  assert.match(migration, /dsh-standard-wsl-2\.4\.0\.tgz/)
   for (const [label, text] of [['README', readme], ['MIGRATION', migration]]) {
     assert.ok(!text.includes('>=0.2.1-rc.3 <0.2.3-0'), `${label} still advertises the old engines range`)
     assert.ok(!text.includes('dsh-standard-wsl-roy-2.2.3.tgz'), `${label} still names the 2.2.3 archive`)
   }
+})
+
+suite.test('no current module path still uses the old package prefix', () => {
+  const files = fs.readdirSync(WORK).filter(name => name.endsWith('.js') && name !== 'client.js' && name !== 'github-updater.js')
+  for (const name of fs.readdirSync(path.join(WORK, 'native-ubuntu-r1')).filter(name => name.endsWith('.js'))) {
+    files.push(path.join('native-ubuntu-r1', name))
+  }
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(WORK, file), 'utf8')
+    assert.ok(!text.includes('dsh-standard-wsl-roy/'), `${file} still uses the old package module prefix`)
+  }
+  const patchText = fs.readFileSync(path.join(WORK, 'cordis.patch.yml'), 'utf8')
+  assert.ok(!patchText.includes('dsh-standard-wsl-roy/'), 'cordis.patch.yml still uses the old package module prefix')
 })
 
 suite.run().then(failures => { if (failures === 0) console.log('All static checks passed.') })

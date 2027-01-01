@@ -1,6 +1,6 @@
 'use strict'
 
-// Shared support for the WSL Standard 2.3.0 migration checks.
+// Shared support for the WSL Standard 2.4.0 migration checks.
 //
 // The DSH 0.4.0 packages and YAML parser live inside the running Desktop
 // installation (`app.asar`). Electron's patched `fs` can read that archive but a

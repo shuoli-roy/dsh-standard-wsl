@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Standard mode (WSL native)",
+    "description": "Abre Plugins en la barra lateral izquierda, selecciona Standard mode (WSL native) y abre su página Settings. Este preset opcional ejecuta el trabajo de Bash, archivos, búsqueda, Python y Node del modelo en una distribución WSL2 instalada, mientras Windows conserva la interfaz, las conexiones de modelos y la terminal manual de Windows. La página del complemento ofrece ajustes de directiva WSL para defaultMode y windowsWritableRoots. También ofrece «Volver a comprobar» y, si esta copia se instaló desde Git fijado a un commit completo de 40 caracteres, el botón «Actualizar a vX»; las copias tgz o de Release muestran un aviso de actualización manual y deben actualizarse desde Releases. Los enlaces a archivos Linux de sesiones WSL pueden previsualizarse en Windows mediante el interruptor WSL file links de DSH UI Enhancement, activado de forma predeterminada en Windows Desktop. No se ofrece alternativa en Windows; revisa el modo de confinamiento y las raíces escribibles antes de usar el preset.",
+    "detail": "docs/DETAIL.es.md"
+  }
+}

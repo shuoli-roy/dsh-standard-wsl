@@ -1,6 +1,6 @@
 'use strict'
 
-// Runtime/integration checks for dsh-standard-wsl-roy on DSH 0.4.0-rc.1.
+// Runtime/integration checks for dsh-standard-wsl on DSH 0.4.0-rc.2.
 //
 // These load the bundle's plain-JavaScript modules through the same Electron
 // runtime the host uses, then mount the WSL-native providers and the stock
@@ -12,6 +12,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const vm = require('node:vm')
 const {
   createSuite, ensureElectron, installRoot, pathToFileURL,
 } = require('./support.cjs')
@@ -19,7 +20,7 @@ const {
 ensureElectron()
 
 const WORK = path.resolve(__dirname, '..')
-const suite = createSuite('dsh-standard-wsl-roy runtime checks')
+const suite = createSuite('dsh-standard-wsl runtime checks')
 const install = installRoot()
 
 ;(async () => {
@@ -32,7 +33,7 @@ suite.test('profile scripts use the packed Desktop SDK even below an older CLI',
   if (process.env.DSH_WSL_HARNESS_ROOT?.trim()) return
   const previous = process.argv[1]
   try {
-    process.argv[1] = path.join(process.env.DSH_PROFILE_DIR || WORK, 'node_modules', 'dsh-standard-wsl-roy', 'test', 'check.cjs')
+    process.argv[1] = path.join(process.env.DSH_PROFILE_DIR || WORK, 'node_modules', 'dsh-standard-wsl', 'test', 'check.cjs')
     const expected = pathToFileURL(path.join(path.dirname(install.root), 'dsh-app-boot', 'lib', 'index.js')).href
     for (const h of [harness, await import(moduleUrl('wsl-native-harness.js'))]) {
       await h.harnessPackage('@deepseek-ai/dsh-app-boot')
@@ -51,12 +52,18 @@ const ENV = {
   DSH_WEB_URL: 'http://127.0.0.1:9631',
 }
 
-suite.test('every bundled JS module imports under DSH 0.4.0-rc.1 (unmounted legacy adapters import or fail closed)', async () => {
+suite.test('every bundled JS module imports under DSH 0.4.0-rc.2 (the browser client is checked separately; unmounted legacy adapters import or fail closed)', async () => {
   const files = fs.readdirSync(WORK).filter(name => name.endsWith('.js')).map(name => [name])
   for (const name of fs.readdirSync(path.join(WORK, 'native-ubuntu-r1')).filter(name => name.endsWith('.js'))) {
     files.push(['native-ubuntu-r1', name])
   }
   for (const parts of files) {
+    if (parts.length === 1 && parts[0] === 'client.js') {
+      // client.js is a browser module wrapped in window.__ModuleLoader__.load;
+      // it is loaded and exercised by the dedicated browser check below and
+      // test/client-check.cjs, not imported as a Node ESM module.
+      continue
+    }
     if (parts.length === 1 && parts[0] === 'wsl-native-terminal.js') {
       await assert.rejects(import(moduleUrl(...parts)), /API terminal controller|terminal controller|dsh-api-terminal-controller/i,
         'the reference-only terminal adapter should fail closed on its 0.2.0-rc.2 pin')
@@ -65,6 +72,26 @@ suite.test('every bundled JS module imports under DSH 0.4.0-rc.1 (unmounted lega
     const mod = await import(moduleUrl(...parts))
     assert.ok(mod && Object.keys(mod).length > 0, `${parts.join('/')} exported nothing`)
   }
+})
+
+suite.test('browser client registers as dsh-standard-wsl with only slots and locale as top-level services', () => {
+  const source = fs.readFileSync(path.join(WORK, 'client.js'), 'utf8')
+  let registration
+  const sandbox = {
+    window: { __ModuleLoader__: { load(value) { registration = value } } },
+    queueMicrotask, setTimeout, clearTimeout, setInterval, clearInterval,
+  }
+  vm.runInNewContext(source, sandbox, { filename: 'client.js' })
+  assert.ok(registration, 'client.js did not call window.__ModuleLoader__.load')
+  assert.equal(registration.id, 'dsh-standard-wsl')
+  assert.equal(typeof registration.factory, 'function')
+  const fakeReact = { createElement: () => null }
+  const exported = registration.factory(name => {
+    assert.equal(name, 'react', 'client.js may require only react at module load')
+    return fakeReact
+  })
+  assert.deepEqual(Array.from(exported.inject), ['slots', 'locale'])
+  assert.equal(typeof exported.apply, 'function')
 })
 
 suite.test('pure path and environment helpers match the 0.4.0 shell environment', async () => {

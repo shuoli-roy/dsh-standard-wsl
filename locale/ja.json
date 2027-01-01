@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Standard mode (WSL native)",
+    "description": "左サイドバーの Plugins で Standard mode (WSL native) を選び、Settings ページを開きます。このオプトインのプリセットでは、モデルの Bash、ファイル、検索、Python、Node の処理がインストール済みの WSL2 ディストリビューション内で実行され、Windows は UI、モデル接続、Windows の手動ターミナルを担当します。プラグインページでは defaultMode と windowsWritableRoots を編集する WSL ポリシー設定を提供します。また、完全な 40 文字のコミットに固定した Git からインストールした場合は「再確認」と「vX に更新」ボタンが表示され、tgz や Release からインストールしたコピーは手動更新の案内が表示されるので Releases から新版を入手してください。WSL セッションの Linux ファイルリンクは、DSH UI Enhancement の WSL ファイルリンクスイッチ（Windows Desktop で既定オン）を通じて Windows 上でプレビューできます。Windows へのフォールバックは提供されません。使用前に隔離モードと書き込み可能ルートを確認してください。",
+    "detail": "docs/DETAIL.ja.md"
+  }
+}

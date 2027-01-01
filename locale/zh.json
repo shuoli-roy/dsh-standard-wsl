@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "WSL 原生标准模式",
-    "description": "新建会话时选择 Standard mode (WSL native)，用 WSL2 的 Bash、文件工具、搜索、Python 和 Node 工作。需已安装 Linux 发行版；图形界面、模型连接和手动终端仍由 Windows 提供。"
+    "description": "在左侧 Plugins 中选择 Standard mode (WSL native) 并打开其 Settings 页。此可选预设让模型的 Bash、文件、搜索、Python 和 Node 工作在已安装的 WSL2 发行版中执行，Windows 仍提供界面、模型连接和 Windows 手动终端。插件页提供 WSL 策略设置，可编辑 defaultMode 与 windowsWritableRoots。插件页还提供“重新检查”，并在插件以固定完整 40 位提交的 Git 地址安装时提供“更新到 vX”按钮；以 tgz 或 Release 下载安装的副本会显示手动更新提示，需从 Releases 下载新版。WSL 会话中的 Linux 文件链接可通过 DSH UI Enhancement 的 WSL 文件链接开关在 Windows 上预览，该开关在 Windows Desktop 默认开启。本预设不提供 Windows 回退；使用前请检查隔离模式和可写目录。",
+    "detail": "docs/DETAIL.zh.md"
   }
 }

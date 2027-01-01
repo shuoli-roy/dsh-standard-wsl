@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Standard mode (WSL native)",
-    "description": "Select Standard mode (WSL native) for a new session to use Bash, files, search, Python and Node in an installed WSL2 distro. Windows retains the UI, model connections and manual terminal."
+    "description": "Open Plugins in the left sidebar, select Standard mode (WSL native) and open its Settings page. This opt-in preset runs the model's Bash, file, search, Python and Node work in an installed WSL2 distribution while Windows keeps the UI, model connections and the manual Windows terminal. The plugin page provides WSL policy settings for defaultMode and windowsWritableRoots. It also offers Check again and an Update to vX button when this copy was installed from Git pinned to a full 40-character commit; tgz or Release copies show a manual-update hint and must be updated from Releases. Linux file links from WSL sessions can be previewed on Windows through the WSL file links switch in DSH UI Enhancement, which is on by default on Windows Desktop. No Windows fallback is provided; review confinement and writable roots before use.",
+    "detail": "docs/DETAIL.md"
   }
 }

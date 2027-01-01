@@ -1,4 +1,4 @@
-# Example: narrow additional writable roots for dsh-standard-wsl-roy 2.3.0
+# Example: narrow additional writable roots for dsh-standard-wsl 2.4.0
 #
 # Add this TOP-LEVEL row to the PROFILE's cordis.patch.yml. The preset's
 # internal `wsl-native-policy` row is nested inside the preset declaration and
@@ -29,7 +29,7 @@
 #   DSH_WSL_WRITABLE_ROOTS='["C:\\Users\\me\\AppData\\Local\\store"]'
 
 - id: wsl-policy-settings
-  name: dsh-standard-wsl-roy/native/settings
+  name: dsh-standard-wsl/native/settings
   config:
     defaultMode: workspace-write
     windowsWritableRoots:

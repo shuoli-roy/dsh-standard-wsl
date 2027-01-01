@@ -13,7 +13,7 @@ const defaults = resolveWslConfig()
 export const DEFAULT_LINUX_CWD = defaults.defaultWorkdir
 export const DEFAULT_HOST_CWD = hostWorkdir(defaults)
 export const WORKER_PATH = defaults.workerPath
-export const GENERATION_MODULE = 'dsh-standard-wsl-roy/native/subprocess'
+export const GENERATION_MODULE = 'dsh-standard-wsl/native/subprocess'
 const GENERATION_URL = new URL('./wsl-native-subprocess.js', import.meta.url).href
 const PACKAGE = '@deepseek-ai/dsh-api-session-controller'
 // Stock controller versions this router has been reviewed against. The seam it

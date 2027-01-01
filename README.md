@@ -1,12 +1,90 @@
-# Standard mode (WSL native) — 2.3.1
+# Standard mode (WSL native) — 2.4.0
 
-An opt-in `standard-wsl` preset for **DSH `^0.4.0-rc.1` (verified on 0.4.0-rc.1) on Windows with WSL2**.
+An opt-in `standard-wsl` preset for **DSH `^0.4.0-rc.1` (verified on 0.4.0-rc.2) on Windows with WSL2**.
 Model-facing bash, filesystem, search, Python, Node and dependency probes execute inside
 Linux; Windows retains the UI, model connections, credentials, sessions and the manual GUI
 terminal. No fallback to Windows tools is provided.
 
 No credentials, profiles, distro images, Python/Node binaries or machine settings are
 included, and no install scripts run.
+
+## 2.4.0 — DSH 0.4.0-rc.2 client, Plugins settings and native GitHub updates
+
+This release moves the package identity to **`dsh-standard-wsl`** (author `shuoli-roy`,
+repository `https://github.com/shuoli-roy/dsh-standard-wsl.git`). It keeps the declared
+compatibility range **DSH `^0.4.0-rc.1`** and is verified against **0.4.0-rc.2**. Every Host
+row, the WSL providers and the `standard-wsl` preset are unchanged.
+
+- **Package identity and names.** `package.json` is now `dsh-standard-wsl` at version
+  `2.4.0`; every `cordis.patch.yml` row that named `dsh-standard-wsl-roy/...` now names
+  `dsh-standard-wsl/...` (for example `dsh-standard-wsl/host-transport`,
+  `dsh-standard-wsl/native/settings`). The top-level row ids `wsl-host-transport`,
+  `wsl-policy-settings` and `preset-wsl-standard`, the `wsl-native-*` row ids, the preset
+  id `standard-wsl`, the display name **Standard mode (WSL native)** and all row configs
+  are unchanged. Existing profile overrides that still spell the old module path must
+  update only the `name:` prefix; overrides keyed by row id remain valid. The new package
+  does not mount both copies at once.
+- **Browser client (`./client`).** The package now exports `./client` → `client.js` and
+  declares `dsh.client` with `platform: "web"` and the rc.2 client packages
+  `@deepseek-ai/dsh-api-remotes`, `@deepseek-ai/dsh-client-ui-plugin-manager`,
+  `@deepseek-ai/dsh-client-ui-settings`, `@deepseek-ai/dsh-client-locale` and
+  `@deepseek-ai/dsh-client-ui-slots` in `dsh.client.inject`. The module registers itself
+  as `dsh-standard-wsl` through `window.__ModuleLoader__.load`, requires only `react` from
+  the browser module table, and exports `inject = ['slots', 'locale']` at the top level.
+  `remote`, `remote:pluginManager` and `configForms` are not top-level dependencies;
+  optional UI services are reached through scoped `ctx.inject`, so a deployment missing
+  one of them still loads the WSL preset and its Host rows.
+- **Plugins settings page.** The existing Host row `wsl-policy-settings`
+  (`WslPolicySettings`) keeps its schema, storage format, row id and config keys. The
+  new client registers the **same React component** for:
+  - `plugins.bundle.config` with key `dsh-standard-wsl`, and
+  - `plugins.row.config` with key `dsh-standard-wsl#wsl-policy-settings` (the row's
+    **Configure** page).
+
+  The page obtains `form = scope.configForms.get('wsl-policy-settings')` inside
+  `ctx.inject(['configForms', 'slots', 'locale'], ...)` and reads it with
+  `useSyncExternalStore`. It edits:
+  - `defaultMode`: a select with *Use preset default (unset)*, `workspace-write`,
+    `read-only` and `danger-full-access`. Choosing the unset entry calls
+    `form.unset('defaultMode')`; every other choice calls `form.set('defaultMode', value)`.
+  - `windowsWritableRoots`: a textarea with one absolute path per line. Save parses the
+    non-empty trimmed lines, validates that each is absolute, calls
+    `form.unset('windowsWritableRoots')` for an empty list and otherwise
+    `form.set('windowsWritableRoots', roots)`.
+
+  Both sections show the current effective value and whether it comes from a user override
+  or the preset/deployment default. The page shows dedicated loading and unavailable
+  messages, disables controls while saving or when the Host is read-only (with the reason),
+  reports Host refusals and transport errors as readable text, and compares the draft's
+  revision with the live form snapshot: if another editor advances the revision while a
+  root draft is dirty, Save is blocked until **Reset draft to effective values** loads the
+  latest values. The controls also disable while a save is in flight. Text is available in
+  English and Chinese; other locales fall back to English through the locale service.
+  Styles use only theme CSS variables (`--dsw-alias-*`) and plain elements, with no
+  external component packages.
+- **Native GitHub update controls.** The client embeds the shared
+  `github-updater.js` helper verbatim (minus its final ESM `export` line) and calls
+  `createGithubUpdaterToolkit(React).installGithubUpdater(ctx, React, { packageName:
+  'dsh-standard-wsl', repo: 'dsh-standard-wsl', repos: ['dsh-standard-wsl-roy'] })` inside
+  a `try/catch`. The helper registers its action and panel through its own scoped
+  `ctx.inject(['slots', 'locale', 'remote', 'remote:pluginManager'])`; they appear only
+  for this package's bundle page. The old repository name is kept only as a
+  source-recognition alias for copies originally installed from it. A failure in updater
+  installation is logged and never blocks the settings page or the WSL Host rows; no
+  GitHub request runs during plugin activation.
+- **Checks.** `test/check.cjs` now asserts the 0.4.0-rc.2 target, 2.4.0 metadata, the new
+  module prefix, the client manifest and static client expectations, and that the embedded
+  helper equals `github-updater.js`. The new `test/client-check.cjs` loads the browser
+  module, verifies its registration and React settings form against a fake form, and
+  exercises the **real rc.2 `ConfigForms` implementation** from the installed client bundle
+  with the real `WslPolicySettings` schema. `test/full-composition.cjs` now composes every
+  Host row from an isolated temporary profile copy of this package, so it reads and writes
+  no user profile. `test/runtime-check.cjs` still mounts the WSL providers and stock 0.4.0
+  tools and loads the browser wrapper statically. See [Checks](#checks).
+- **Historical 2.3.x notes.** The sections below for 2.3.1, 2.3.0 and earlier are retained
+  as history. They document the rc.1 migration and earlier packages; the row ids, config
+  keys and policy semantics they describe remain those of 2.4.0, while the package name
+  and archive names are superseded by this section.
 
 ## 2.3.1 — Desktop package discovery
 
@@ -171,18 +249,45 @@ the installed package. An explicit `DSH_WSL_HARNESS_ROOT` still takes precedence
 
 ## Install / upgrade
 
-For Git installation use the pinned spec from the private GitHub release in **Plugins → Add plugin**.
-The Windows Git credential helper must have read access. Alternatively, download the `.tgz`
-with an authorized GitHub account and add it using its absolute path:
+The package repository is `https://github.com/shuoli-roy/dsh-standard-wsl.git`. For a Git
+installation, use a spec pinned to a full commit from that repository in **Plugins → Add
+plugin**; the Windows Git credential helper must have read access when the repository is
+private. Alternatively, install the current `dsh-standard-wsl-2.4.0.tgz` from the
+repository's release with an authorized GitHub account, or from this checkout run
+`npm pack --ignore-scripts --pack-destination release`, and add the archive using its
+absolute path:
 
 ```powershell
-dsh plugin --profile desktop add 'C:\path\to\dsh-standard-wsl-roy-2.3.1.tgz'
+dsh plugin --profile desktop add 'C:\path\to\dsh-standard-wsl-2.4.0.tgz'
 ```
 
-The bundle is plain JavaScript with no build step and no install scripts. This package ships
-only the files listed in `package.json#files`; the separate Desktop installer kit
-(`Install-WSL.ps1`, `install-desktop.ps1`, `Installation.txt`) is not part of it. Use Plugin
-Manager or the CLI above, and keep the previous `.tgz` yourself for rollback.
+The shipped bundle is plain JavaScript and has no install scripts. `client.js` is committed
+and shipped; it is rebuilt from `src/client.template.js` plus the shared
+`github-updater.js` with `npm run build:client` (needs only Node), so installing from the
+archive needs no build step. This package ships only the files listed in `package.json#files`;
+the separate Desktop installer kit (`Install-WSL.ps1`, `install-desktop.ps1`,
+`Installation.txt`) is not part of it. Use Plugin Manager or the CLI above, and keep the
+previous `.tgz` yourself for rollback.
+
+If your profile still lists the previous package name, remove that old bundle in **Plugins**
+and install `dsh-standard-wsl`; the two package identities are not mounted side by side. The
+updater helper recognizes Git copies installed from the previous repository name as a
+legacy alias, but the installed package name should be `dsh-standard-wsl` to receive
+updates.
+
+### Updating
+
+- **Git installations** pinned to a full commit of `shuoli-roy/dsh-standard-wsl` show the
+  native update action/panel on this bundle's page under **Plugins**. The helper checks the
+  repository's published Git tags and asks DSH's plugin manager to update to the newest
+  stable tag by its full commit. It never deletes or copies package files itself.
+- **Tarball or other installations** update manually with the next release archive
+  (`dsh-standard-wsl-2.4.0.tgz` for this release) through Plugin Manager or the CLI above.
+  The panel explains when one-click updates are unavailable and offers the release download
+  link.
+- No GitHub request is made during activation; the panel/action performs its check only when
+  used, and failures are reported in the panel without affecting the WSL Host rows or the
+  policy settings page.
 
 A replacement package may require a full DSH restart to load fresh JavaScript. Follow the
 manager's `application` / `nextStep`; do not infer success from a saved package version.
@@ -207,7 +312,7 @@ only the exact directory you reviewed:
 # declaration and cannot be targeted by a profile patch.
 # Cordis config replacement replaces the WHOLE config object; keep both fields.
 - id: wsl-policy-settings
-  name: dsh-standard-wsl-roy/native/settings
+  name: dsh-standard-wsl/native/settings
   config:
     defaultMode: workspace-write
     windowsWritableRoots:
@@ -299,20 +404,23 @@ state that no Linux confinement is active and that this was an explicit session 
 
 ## Checks
 
-The package includes three self-contained checks. They read the running DSH Desktop
-installation's package sources and YAML parser through its Electron runtime, so run them
-where DSH Desktop (0.4.0-rc.1) is installed. `node test/check.cjs` re-executes the installed
-Electron as Node automatically when `DSH_NODE_EXECUTABLE` names it; `DSH_INSTALL_DIR` may be
-set when the check runs outside a DSH session:
+The package includes four checks. They read the running DSH Desktop
+installation's package sources, browser client bundles and YAML parser through its Electron
+runtime, so run them where DSH Desktop (0.4.0-rc.2) is installed. `node test/check.cjs`
+re-executes the installed Electron as Node automatically when `DSH_NODE_EXECUTABLE` names
+it; `DSH_INSTALL_DIR` may be set when a check runs outside a DSH session:
 
 ```powershell
-node test/check.cjs          # YAML, rows, Config schemas, standard-preset parity, docs
-node test/runtime-check.cjs  # Cordis harness: WSL providers + stock 0.4.0 tools
-node test/full-composition.cjs  # real Loader + real preset registry + every WSL row
+node test/check.cjs            # YAML, rows, Config schemas, client static checks, docs
+node test/runtime-check.cjs    # Cordis harness: WSL providers + stock 0.4.0 tools + client wrapper
+node test/client-check.cjs     # browser module, React settings form, real rc.2 ConfigForms
+node test/full-composition.cjs # real Loader + real preset registry + every WSL row in a temp profile
 ```
 
-`npm test` runs all three; `npm run test:compose` runs only the full-composition check, and
-`npm run check` runs only the static suite.
+`npm test` runs all four; `npm run test:client` runs only the browser checks, `npm run
+test:compose` runs only the full-composition check, and `npm run check` runs only the static
+suite. `npm run build:client` regenerates `client.js` from `src/client.template.js` and the
+root `github-updater.js`.
 
 `test/check.cjs` parses `cordis.patch.yml` with the `!!js` tag, asserts the stable ids and
 rows, resolves every `@deepseek-ai/*` row against the installed packages, validates each
@@ -326,20 +434,45 @@ harness. It executes a `bash` call (including a relative workdir and an approved
 escalation hint, and an approved danger-full-access write), and `glob`/`grep` against a
 stub ripgrep. Only the Windows→WSL process spawn and the in-distro Python helper are
 stubbed; path translation, policy resolution, tool registration and error mapping are the
-real code.
+real code. It also loads the browser wrapper with a fake `window.__ModuleLoader__` to assert
+its module id, `react`-only factory require and top-level `inject = ['slots', 'locale']`;
+the full DOM/behavior checks live in `test/client-check.cjs`.
+
+`test/client-check.cjs` verifies the shipped `client.js` without a browser process. It loads
+the module through `window.__ModuleLoader__`, checks the `inject`/`apply` exports and locale
+dictionary, applies it to a fake Cordis-like context with fake slots and a fake form, and
+renders the settings component in jsdom + React to exercise loading/unavailable/read-only
+states, mode save/unset, Host-refusal and transport-error messages, saving-state disabling,
+root parsing/validation, save/unset, concurrent-revision conflict blocking and bilingual
+copy. It also loads the **real installed rc.2 `@deepseek-ai/dsh-client-ui-settings` client
+bundle** (`lib/client.js`) with the real `Context`/`Service`, a real serialized
+`WslPolicySettings.Config`, and a fake settings Remote plus a minimal snapshot-store shim;
+it then calls the actual `ConfigForms` service, gets `wsl-policy-settings`, and verifies
+`set`/`unset` writes, revisions, Host value folding and error isolation. React, ReactDOM
+and jsdom are test-only dependencies resolved from the workspace's sibling test folders
+(`../ui-enhancement/tools/test-deps`, `../relay/node_modules`), or from directories listed
+in `DSH_WSL_TEST_DEPS` (use the platform path separator to list several). If they are absent
+the DOM portion prints an explicit skip while the structural checks still run. No profile,
+network or browser is touched.
 
 `test/full-composition.cjs` is the end-to-end composition check. It boots the **real Cordis
-`Loader`**, installs DSH's real profile package-resolution interception (read from
-`DSH_PROFILE_DIR` / `DSH_HOME`), mounts the real `AgentPresetRegistry` and
-`@deepseek-ai/dsh-agent-preset` declaration, and composes every row of the installed WSL
-bundle from the installed bundle's own `baseUrl`. It verifies that all 37 declared rows are
+`Loader`**, creates an isolated temporary profile under the OS temp directory, copies this
+package into that profile's `node_modules`, and loads it through DSH's **real profile
+loader**, compatibility check and profile package-resolution interception. It mounts the
+real `AgentPresetRegistry` and `@deepseek-ai/dsh-agent-preset` declaration, then composes
+every row from that bundle copy's own `baseUrl`. It verifies that all 37 declared rows are
 present and active (only the two disabled plugin rows are inactive), that the roster reports
 no broken/pending row, that 29 tools register (including `cordis_inspect` from the real
 `dsh-cordis-host-runner`), that `skill-filesystem` receives the `!!js`-evaluated
 `customSkillDirs` and actually discovers `dsh-doc` and `dsh-upgrade-plugin`, that the three
-WSL commands register, and that the composition audit reports no leaked services. It reads
-but never writes the DSH profile; if no installed profile/bundle is present it skips with a
-clear message.
+WSL commands register, and that the composition audit reports no leaked services. It never
+reads or writes the user's installed profile and removes its temporary directory on exit.
+
+The 2.4.0 checkout passed all four checks in this workspace against DSH Desktop
+`0.4.0-rc.2`: 17 static, 13 runtime, 12 client and 7 full-composition cases. These are
+automated checks. No live profile installation and no real browser window were driven by
+them; verify the Plugins page, row Configure page and update control manually in a profile
+before treating the UI as user-accepted.
 
 A full live run against a real WSL distro is a manual acceptance check in a new session:
 call `/wsl-environment`, `/wsl-doctor --json`, the `bash` tool, a file `write`, and
@@ -461,13 +594,15 @@ this bundle.
 - No unrelated host services, model routes or credentials are modified.
 - The optional `./future-session-default` export path is retained, but its reviewed
   session-controller seam predates 0.4.0 (the controller no longer exposes `inspect`); its
-  `apply` refuses 0.4.0-rc.1 rather than installing a half-compatible router. Do not mount
+  `apply` refuses the current 0.4.0 host rather than installing a half-compatible router. Do not mount
   it. The same applies to the reference-only `wsl-native-terminal.js` adapter, pinned to
   `dsh-api-terminal-controller@0.2.0-rc.2`.
 - Legacy `./legacy-shell`, `./legacy-fs` and `./legacy-harness` export paths are retained
   for old row overrides. They build on pre-0.4.0 internal base-class methods and are not
   used by the mounted preset; do not mount them on 0.4.0.
-- The original SVG icon and English/Chinese inventory metadata are included.
+- The original SVG icon, the eight-language inventory metadata (`locale/*.json`) and the
+  localized detail documents (`docs/DETAIL*.md`) are included. The settings page itself is
+  English/Chinese with English fallback for other locales.
 
 ## Known limits
 
@@ -491,3 +626,15 @@ this bundle.
   stock `@deepseek-ai/dsh-tool-bash`.
 - `danger-full-access` is unconfined by definition; when a session explicitly selects it,
   this preset cannot and does not narrow it — the startup report warns instead.
+
+## Credits and attribution
+
+- The WSL Standard preset, its WSL-native providers and this documentation are maintained
+  by `shuoli-roy`, the package author.
+- The shared plugin update helper (`github-updater.js`, and its verbatim embedded copy in
+  `client.js`) is adapted from the update-state classification and version-comparison ideas
+  in DS Harness Remote 0.7.0 (MIT, Copyright (c) liguobao). The helper's original adapter
+  notice is retained at the top of both copies. The helper delegates the actual
+  remove/install/restore steps to DSH's own plugin manager.
+- DSH and its client/host packages belong to their respective upstream projects and remain
+  under their own licenses. No other third-party source is vendored in this package.

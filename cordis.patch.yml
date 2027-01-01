@@ -2,7 +2,15 @@
 # Windows keeps the UI, model connections and session management; this preset's
 # bash, file tools, search, Python and Node run inside WSL2 Linux.
 #
-# 2.3.0 (DSH 0.4.0-rc.1) migration:
+# 2.4.0 (DSH 0.4.0-rc.2):
+#   - package identity consolidated as dsh-standard-wsl; every row module name
+#     below follows the current package name;
+#   - row ids, the `standard-wsl` preset id, the preset display name and all
+#     Host modules/configuration semantics are unchanged;
+#   - the new browser client adds Plugins-page policy settings and the native
+#     GitHub update controls; it does not add or alter any Host row here.
+#
+# 2.3.0 (previous DSH 0.4.0 prerelease) migration:
 #   - removed the workflow/PTC and Ralph rows and their workflowEngine isolate;
 #     DSH 0.3.0-rc.3 removed the workflow and Ralph tools, their engine and the
 #     experimental Ralph bundle.
@@ -23,12 +31,12 @@
 #     for the distro's Python with the Office packages.
 - insert:
     - id: wsl-host-transport
-      name: dsh-standard-wsl-roy/host-transport
+      name: dsh-standard-wsl/host-transport
     # User-overridable policy configuration. This row is TOP LEVEL, so a profile
     # `cordis.patch.yml` can override it by id; the preset's nested policy row
     # cannot be patched directly by the loader.
     - id: wsl-policy-settings
-      name: dsh-standard-wsl-roy/native/settings
+      name: dsh-standard-wsl/native/settings
       config:
         defaultMode: workspace-write
         windowsWritableRoots: []
@@ -109,7 +117,7 @@
               sandboxPolicy: true
             config:
               - id: wsl-native-policy
-                name: dsh-standard-wsl-roy/native/policy
+                name: dsh-standard-wsl/native/policy
                 config:
                   # Safe deployment default. An explicit session permission
                   # (sandbox/mode) always outranks this and is never rewritten.
@@ -119,18 +127,18 @@
                   # /mnt/<drive>/...; nothing is granted unless configured.
                   windowsWritableRoots: []
               - id: wsl-native-boundary
-                name: dsh-standard-wsl-roy/native/boundary
+                name: dsh-standard-wsl/native/boundary
                 config: {}
               - id: wsl-native-subprocess
                 name: >-
-                  dsh-standard-wsl-roy/native/subprocess
+                  dsh-standard-wsl/native/subprocess
                 config: {}
               - id: wsl-bash
-                name: dsh-standard-wsl-roy/native/shell
+                name: dsh-standard-wsl/native/shell
                 config:
                   timeoutMs: 60000
               - id: wsl-filesystem
-                name: dsh-standard-wsl-roy/native/fs
+                name: dsh-standard-wsl/native/fs
                 config:
                   native: true
                   hostTransport: wslHostSubprocess
@@ -150,15 +158,15 @@
               # The stock 0.4.0 dsh-tool-fs-search resolves the Windows packaged
               # rg.exe instead; see README "Search row remains WSL-native".
               - id: tool-fs-search
-                name: dsh-standard-wsl-roy/native/search
+                name: dsh-standard-wsl/native/search
                 config:
                   sampleOverCapGlobResults: false
               - id: wsl-native-startup
-                name: dsh-standard-wsl-roy/native/startup
+                name: dsh-standard-wsl/native/startup
                 config: {}
               - id: workspace-dependencies
                 name: >-
-                  dsh-standard-wsl-roy/native/dependencies
+                  dsh-standard-wsl/native/dependencies
                 config: {}
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'

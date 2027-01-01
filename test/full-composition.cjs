@@ -1,6 +1,6 @@
 'use strict'
 
-// Full preset composition check for dsh-standard-wsl-roy 2.3.0 on DSH 0.4.0-rc.1.
+// Full preset composition check for dsh-standard-wsl 2.4.0 on DSH 0.4.0-rc.2.
 //
 // Unlike test/runtime-check.cjs (which mounts only the WSL providers plus the
 // stock bash/fs/search rows), this boots the REAL Cordis Loader and the real
@@ -9,16 +9,18 @@
 // installed bundle's own baseUrl. It verifies the complete row set, the
 // `!!js` skill-directory expression, and the real `cordisInspect` provider.
 //
-// This check reads (never writes) the installed DSH profile: it needs the real
-// profile package resolution table and the installed bundle directory to use
-// the same `baseUrl` the live Loader uses. When DSH_PROFILE_DIR and the
-// installed bundle are absent it skips with a clear message. The only host
-// stubs are the non-focus services (agents, jobs, goals, web, schedule,
-// subagents, commands, session projections, ...); SystemPrompt, Tools,
-// Skills, CordisInspect, the WSL providers and every preset row are real.
+// This check builds an isolated temporary profile that lists the current
+// checkout as its only bundle. It exercises the real profile loader,
+// compatibility check, profile package resolution table and the same
+// `baseUrl` the live Loader uses, without reading or writing the user's
+// installed profile (which may still carry the previous bundle name). The only
+// host stubs are the non-focus services (agents, jobs, goals, web, schedule,
+// subagents, commands, session projections, ...); SystemPrompt, Tools, Skills,
+// CordisInspect, the WSL providers and every preset row are real.
 
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const {
   createSuite, ensureElectron, installRoot, parsePatch, pathToFileURL, walkRows,
@@ -27,8 +29,28 @@ const {
 ensureElectron()
 
 const WORK = path.resolve(__dirname, '..')
-const suite = createSuite('dsh-standard-wsl-roy full composition')
+const suite = createSuite('dsh-standard-wsl full composition')
 const install = installRoot()
+
+/**
+ * Copy only the files the Host composition needs into a throwaway profile
+ * package directory. Tests and release archives stay in the checkout.
+ */
+function copyBundleForProfile(source, target) {
+  fs.cpSync(source, target, {
+    recursive: true,
+    filter(src) {
+      const relative = path.relative(source, src)
+      if (relative === '') return true
+      const parts = relative.replaceAll('\\', '/').split('/')
+      // Keep the bundle's own top-level files and the three support
+      // directories its exports/patch refer to. Everything else (release
+      // archives, tests, docs, scripts, src) stays in the checkout.
+      if (['native-ubuntu-r1', 'locale', 'examples'].includes(parts[0])) return true
+      return parts.length === 1 && !fs.statSync(src).isDirectory()
+    },
+  })
+}
 
 ;(async () => {
   const patch = parsePatch(path.join(WORK, 'cordis.patch.yml'), install.root)
@@ -49,20 +71,32 @@ const install = installRoot()
   // by rows resolve to the running installation, not a stale global dsh copy.
   const appBoot = await harnessPackage('@deepseek-ai/dsh-app-boot')
   const installAnchor = path.join(install.root, 'package.json')
-  const dshHome = process.env.DSH_HOME || path.join(require('node:os').homedir(), '.dsh')
-  const profileDir = process.env.DSH_PROFILE_DIR || path.join(dshHome, 'profiles', process.env.DSH_PROFILE || 'desktop')
-  const installedBundle = path.join(profileDir, 'node_modules', 'dsh-standard-wsl-roy')
-  if (!fs.existsSync(path.join(profileDir, 'package.json')) || !fs.existsSync(path.join(installedBundle, 'cordis.patch.yml'))) {
-    console.log('# full composition skipped: no installed DSH profile/bundle at ' + installedBundle)
-    process.exit(0)
+  const composeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-standard-wsl-compose-'))
+  const profileDir = path.join(composeHome, 'profiles', 'desktop')
+  const bundleBase = path.join(profileDir, 'node_modules', 'dsh-standard-wsl')
+  let profile
+  try {
+    fs.mkdirSync(bundleBase, { recursive: true })
+    copyBundleForProfile(WORK, bundleBase)
+    fs.writeFileSync(path.join(profileDir, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-standard-wsl-compose',
+      private: true,
+      dependencies: {},
+      dsh: { profile: { bundles: ['dsh-standard-wsl'] } },
+    }, undefined, 2) + '\n')
+    profile = appBoot.loadProfileDirectory('dsh', profileDir, installAnchor)
+  } catch (error) {
+    fs.rmSync(composeHome, { recursive: true, force: true })
+    throw error
   }
-  const profile = appBoot.loadProfileDirectory('dsh', profileDir, installAnchor)
+  process.once('exit', () => {
+    try { fs.rmSync(composeHome, { recursive: true, force: true }) } catch { /* best-effort temp cleanup */ }
+  })
   const resolution = await appBoot.createRuntimeResolution({
     installAnchor,
     profile,
-    home: dshHome,
+    home: composeHome,
   })
-  const bundleBase = installedBundle
   await ctx.plugin(appBoot.PluginPackages, { resolution })
 
   // Real Loader with the group builtin app-boot installs for compositions.
@@ -246,6 +280,13 @@ const install = installRoot()
     assert.ok(record?.generation !== undefined, `the preset did not mount: ${JSON.stringify(preset)}`)
     const tree = record.generation.mount.tree
     const entries = new Map([...tree.entries()].map(entry => [entry.options.id, entry]))
+
+    suite.test('the isolated temp profile loaded this checkout as a compatible rc.2 bundle', () => {
+      assert.deepEqual(profile.skippedBundles, [], `profile skipped bundles: ${JSON.stringify(profile.skippedBundles)}`)
+      const layer = profile.layers.find(candidate => candidate.packageName === 'dsh-standard-wsl')
+      assert.ok(layer, 'dsh-standard-wsl is not a loaded profile layer')
+      assert.equal(path.resolve(layer.packageDir), path.resolve(bundleBase))
+    })
 
     suite.test('the real profile package table maps preset rows to the running 0.4.0 installation', () => {
       const progress = resolution.entries.find(entry => entry.name === '@deepseek-ai/dsh-progress-updates')
