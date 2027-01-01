@@ -128,9 +128,14 @@ suite.test('all package export targets exist and legacy exports are preserved', 
 suite.test('top-level rows and stable ids are preserved', () => {
   const insert = patch[0].insert
   assert.equal(patch.length, 1)
+  const bundleRow = insert.find(row => row.id === 'wsl-standard')
   const transport = insert.find(row => row.id === 'wsl-host-transport')
   const settings = insert.find(row => row.id === 'wsl-policy-settings')
   const preset = insert.find(row => row.id === 'preset-wsl-standard')
+  // DSH's client-modules scan discovers a bundle's browser half only from a
+  // root package-specifier Loader row (not from subpath rows).
+  assert.equal(bundleRow.name, 'dsh-standard-wsl')
+  assert.equal(bundleRow.disabled, undefined)
   assert.equal(transport.name, 'dsh-standard-wsl/host-transport')
   assert.equal(settings.name, 'dsh-standard-wsl/native/settings')
   assert.equal(preset.name, '@deepseek-ai/dsh-agent-preset')

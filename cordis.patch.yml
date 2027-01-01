@@ -30,6 +30,13 @@
 #     Python/Node for project and Office code. Use `load_workspace_dependencies`
 #     for the distro's Python with the Office packages.
 - insert:
+    # A root package entry lets DSH's client-modules scan discover this
+    # bundle's `dsh.client` browser half (`./client`). The row only runs the
+    # package's empty apply(); all WSL execution services stay on the rows
+    # below. Do not replace it with a subpath: subpath rows are not client
+    # sources for DSH.
+    - id: wsl-standard
+      name: dsh-standard-wsl
     - id: wsl-host-transport
       name: dsh-standard-wsl/host-transport
     # User-overridable policy configuration. This row is TOP LEVEL, so a profile

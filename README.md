@@ -34,6 +34,12 @@ row, the WSL providers and the `standard-wsl` preset are unchanged.
   `remote`, `remote:pluginManager` and `configForms` are not top-level dependencies;
   optional UI services are reached through scoped `ctx.inject`, so a deployment missing
   one of them still loads the WSL preset and its Host rows.
+- **Root package row for client discovery.** DSH's `client-modules` service discovers a
+  bundle's browser half only from an active Loader row whose module name is the exact
+  package name. The top-level row `wsl-standard` (`name: dsh-standard-wsl`) provides that
+  root entry and runs this package's empty `apply()`; it keeps the existing subpath rows
+  (`wsl-host-transport`, `wsl-policy-settings`) and all preset rows unchanged. The row id
+  does not appear in any persisted WSL config or preset id.
 - **Plugins settings page.** The existing Host row `wsl-policy-settings`
   (`WslPolicySettings`) keeps its schema, storage format, row id and config keys. The
   new client registers the **same React component** for:
